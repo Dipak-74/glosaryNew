@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Grocery Manager Pro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Login Screen -->
+  <div id="login-screen" class="login-screen">
+    <div class="login-container">
+      <div class="login-brand">
+        <i class="fas fa-shopping-basket"></i>
+        <h1>Smart Grocery</h1>
+        <p>Management Pro</p>
+      </div>
+      <form class="login-form" id="login-form">
+        <div class="form-group">
+          <label><i class="fas fa-user"></i> Username</label>
+          <input type="text" id="login-username" placeholder="Enter username" required>
+        </div>
+        <div class="form-group">
+          <label><i class="fas fa-lock"></i> Password</label>
+          <input type="password" id="login-password" placeholder="Enter password" required>
+        </div>
+        <div class="login-error" id="login-error"></div>
+        <button type="submit" class="btn btn-primary btn-block">
+          <i class="fas fa-sign-in-alt"></i> Login
+        </button>
+      </form>
+      <div class="login-footer">
+        <p>Default: admin / admin123</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App (Hidden until login) -->
+  <div class="app-container hidden" id="main-app">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <i class="fas fa-shopping-basket brand-icon"></i>
+          <div class="brand-text">
+            <h1>Smart Grocery</h1>
+            <span>Management Pro</span>
+          </div>
+        </div>
+      </div>
+      
+      <nav class="sidebar-nav">
+        <a href="#" class="nav-item active" data-page="dashboard">
+          <i class="fas fa-chart-pie"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="#" class="nav-item" data-page="products">
+          <i class="fas fa-boxes"></i>
+          <span>Products</span>
+        </a>
+        <a href="#" class="nav-item" data-page="orders">
+          <i class="fas fa-shopping-cart"></i>
+          <span>Orders</span>
+        </a>
+        <a href="#" class="nav-item" data-page="checkout">
+          <i class="fas fa-cash-register"></i>
+          <span>New Sale</span>
+        </a>
+        <a href="#" class="nav-item" data-page="qr-scanner">
+          <i class="fas fa-qrcode"></i>
+          <span>QR Scanner</span>
+        </a>
+        <a href="#" class="nav-item" data-page="reports">
+          <i class="fas fa-file-alt"></i>
+          <span>Reports</span>
+        </a>
+        <a href="#" class="nav-item" data-page="voice-assistant">
+          <i class="fas fa-microphone"></i>
+          <span>Voice Assistant</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="stats-mini">
+          <div class="stat-mini">
+            <i class="fas fa-box"></i>
+            <span id="total-products">0</span>
+          </div>
+          <div class="stat-mini">
+            <i class="fas fa-dollar-sign"></i>
+            <span id="today-sales">$0</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Top Header -->
+      <header class="top-header">
+        <div class="header-search">
+          <i class="fas fa-search"></i>
+          <input type="text" id="global-search" placeholder="Search products, orders...">
+        </div>
+        <div class="header-actions">
+          <button class="btn-icon" id="btn-export" title="Export Data">
+            <i class="fas fa-download"></i>
+          </button>
+          <button class="btn-icon" id="btn-import" title="Import Data">
+            <i class="fas fa-upload"></i>
+          </button>
+          <button class="btn-icon" id="btn-clear-data" title="Clear All Data">
+            <i class="fas fa-trash-alt"></i>
+          </button>
+          <button class="user-profile" id="btn-user-profile" title="View Profile">
+            <i class="fas fa-user-circle"></i>
+            <span id="header-username">Admin</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Toast Notifications -->
+      <div id="toast-container" class="toast-container"></div>
+
+      <!-- Dashboard Page -->
+      <section id="page-dashboard" class="page active">
+        <div class="page-header">
+          <h2>Dashboard</h2>
+          <p class="page-subtitle">Overview of your grocery business</p>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon bg-blue">
+              <i class="fas fa-boxes"></i>
+            </div>
+            <div class="stat-info">
+              <h3>Total Products</h3>
+              <p class="stat-value" id="dash-total-products">0</p>
+              <span class="stat-change positive">
+                <i class="fas fa-arrow-up"></i> <span id="dash-products-change">0</span> new
+              </span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon bg-green">
+              <i class="fas fa-shopping-bag"></i>
+            </div>
+            <div class="stat-info">
+              <h3>Total Orders</h3>
+              <p class="stat-value" id="dash-total-orders">0</p>
+              <span class="stat-change positive">
+                <i class="fas fa-arrow-up"></i> <span id="dash-orders-change">0</span> today
+              </span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon bg-orange">
+              <i class="fas fa-dollar-sign"></i>
+            </div>
+            <div class="stat-info">
+              <h3>Total Revenue</h3>
+              <p class="stat-value" id="dash-total-revenue">$0</p>
+              <span class="stat-change positive">
+                <i class="fas fa-arrow-up"></i> <span id="dash-revenue-change">$0</span> today
+              </span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon bg-red">
+              <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <div class="stat-info">
+              <h3>Low Stock</h3>
+              <p class="stat-value" id="dash-low-stock">0</p>
+              <span class="stat-change negative">items need attention</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="card chart-card">
+            <div class="card-header">
+              <h3>Sales Overview</h3>
+              <select id="chart-period">
+                <option value="7">Last 7 Days</option>
+                <option value="30">Last 30 Days</option>
+                <option value="90">Last 3 Months</option>
+              </select>
+            </div>
+            <div class="chart-container">
+              <canvas id="salesChart"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Recent Orders</h3>
+              <a href="#" class="link-view-all" data-page="orders">View All</a>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="recent-orders-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3>Top Selling Products</h3>
+            </div>
+            <div id="top-products-list" class="top-products-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Expiring Soon</h3>
+              <span class="badge badge-warning">Next 7 Days</span>
+            </div>
+            <div id="expiring-products-list" class="expiring-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Products Page -->
+      <section id="page-products" class="page">
+        <div class="page-header">
+          <div>
+            <h2>Products</h2>
+            <p class="page-subtitle">Manage your inventory</p>
+          </div>
+          <button class="btn btn-primary" id="btn-add-product">
+            <i class="fas fa-plus"></i> Add Product
+          </button>
+        </div>
+
+        <div class="filters-bar">
+          <div class="filter-group">
+            <input type="text" id="product-search" placeholder="Search products..." class="filter-input">
+          </div>
+          <div class="filter-group">
+            <select id="filter-category" class="filter-select">
+              <option value="">All Categories</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <select id="filter-stock" class="filter-select">
+              <option value="">All Stock</option>
+              <option value="low">Low Stock</option>
+              <option value="out">Out of Stock</option>
+              <option value="available">Available</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="table-responsive">
+            <table class="data-table" id="products-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Price</th>
+                  <th>Stock</th>
+                  <th>Expiry</th>
+                  <th>QR Code</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="products-tbody"></tbody>
+            </table>
+          </div>
+          <div class="pagination" id="products-pagination"></div>
+        </div>
+      </section>
+
+      <!-- Orders Page -->
+      <section id="page-orders" class="page">
+        <div class="page-header">
+          <div>
+            <h2>Orders</h2>
+            <p class="page-subtitle">View and manage orders</p>
+          </div>
+          <button class="btn btn-primary" id="btn-new-order">
+            <i class="fas fa-plus"></i> New Order
+          </button>
+        </div>
+
+        <div class="filters-bar">
+          <div class="filter-group">
+            <input type="text" id="order-search" placeholder="Search orders..." class="filter-input">
+          </div>
+          <div class="filter-group">
+            <input type="date" id="order-date-from" class="filter-input">
+            <span class="filter-separator">to</span>
+            <input type="date" id="order-date-to" class="filter-input">
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="table-responsive">
+            <table class="data-table" id="orders-table">
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th>Customer</th>
+                  <th>Items</th>
+                  <th>Total</th>
+                  <th>Date</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="orders-tbody"></tbody>
+            </table>
+          </div>
+          <div class="pagination" id="orders-pagination"></div>
+        </div>
+      </section>
+
+      <!-- Checkout Page -->
+      <section id="page-checkout" class="page">
+        <div class="page-header">
+          <h2>New Sale</h2>
+          <p class="page-subtitle">Create a new order</p>
+        </div>
+
+        <div class="checkout-layout">
+          <div class="checkout-main">
+            <div class="card">
+              <div class="card-header">
+                <h3>Select Products</h3>
+                <input type="text" id="checkout-search" placeholder="Search products..." class="filter-input">
+              </div>
+              <div class="product-grid" id="checkout-products"></div>
+            </div>
+          </div>
+
+          <div class="checkout-sidebar">
+            <div class="card cart-card">
+              <div class="card-header">
+                <h3>Current Order</h3>
+              </div>
+              <div class="form-group">
+                <label>Customer Name</label>
+                <input type="text" id="customer-name" placeholder="Enter customer name">
+              </div>
+              <div class="cart-items" id="cart-items">
+                <p class="empty-cart">No items added yet</p>
+              </div>
+              <div class="cart-summary">
+                <div class="summary-row">
+                  <span>Subtotal</span>
+                  <span id="cart-subtotal">$0.00</span>
+                </div>
+                <div class="summary-row">
+                  <span>Tax (8%)</span>
+                  <span id="cart-tax">$0.00</span>
+                </div>
+                <div class="summary-row total">
+                  <span>Total</span>
+                  <span id="cart-total">$0.00</span>
+                </div>
+              </div>
+              <button class="btn btn-primary btn-block" id="btn-place-order" disabled>
+                <i class="fas fa-check"></i> Place Order
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- QR Scanner Page -->
+      <section id="page-qr-scanner" class="page">
+        <div class="page-header">
+          <h2>QR Code Scanner</h2>
+          <p class="page-subtitle">Scan product QR codes via camera or upload image</p>
+        </div>
+
+        <div class="qr-layout">
+          <div class="card scanner-card">
+            <div class="card-header">
+              <h3><i class="fas fa-camera"></i> Camera Scanner</h3>
+            </div>
+            <div id="qr-reader"></div>
+            <div class="scanner-actions">
+              <button class="btn btn-secondary" id="btn-start-scanner">
+                <i class="fas fa-play"></i> Start Scanner
+              </button>
+              <button class="btn btn-secondary" id="btn-stop-scanner" disabled>
+                <i class="fas fa-stop"></i> Stop Scanner
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3><i class="fas fa-upload"></i> Upload QR Image</h3>
+            </div>
+            <div class="qr-upload-section">
+              <div class="upload-area" id="qr-upload-area">
+                <i class="fas fa-cloud-upload-alt"></i>
+                <p>Drag & drop QR image here</p>
+                <span>or</span>
+                <input type="file" id="qr-file-input" accept="image/*" hidden>
+                <button class="btn btn-secondary" onclick="document.getElementById('qr-file-input').click()">
+                  <i class="fas fa-folder-open"></i> Choose File
+                </button>
+              </div>
+              <div id="qr-upload-preview" class="qr-upload-preview hidden">
+                <img id="qr-preview-img" src="" alt="QR Preview">
+                <button class="btn btn-danger btn-sm" id="btn-clear-qr-upload">
+                  <i class="fas fa-times"></i> Clear
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card scan-result-card">
+          <div class="card-header">
+            <h3><i class="fas fa-search"></i> Scan Result</h3>
+            <button class="btn btn-primary btn-sm" id="btn-create-order-from-scan" disabled>
+              <i class="fas fa-plus"></i> Create Order
+            </button>
+          </div>
+          <div id="scan-result" class="scan-result">
+            <div class="empty-state">
+              <i class="fas fa-qrcode"></i>
+              <p>Scan a QR code or upload an image to see product details</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Order Form (Hidden by default) -->
+        <div class="card quick-order-card hidden" id="quick-order-section">
+          <div class="card-header">
+            <h3><i class="fas fa-shopping-cart"></i> Quick Order</h3>
+            <button class="btn btn-ghost btn-sm" id="btn-close-quick-order">
+              <i class="fas fa-times"></i> Close
+            </button>
+          </div>
+          <div class="quick-order-form">
+            <div class="scanned-product-summary" id="scanned-product-summary"></div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Customer Name *</label>
+                <input type="text" id="quick-order-customer" placeholder="Enter customer name">
+              </div>
+              <div class="form-group">
+                <label>Quantity *</label>
+                <input type="number" id="quick-order-qty" min="1" value="1">
+              </div>
+            </div>
+            <div class="quick-order-total">
+              <div class="total-row">
+                <span>Unit Price:</span>
+                <span id="quick-order-price">$0.00</span>
+              </div>
+              <div class="total-row">
+                <span>Quantity:</span>
+                <span id="quick-order-qty-display">1</span>
+              </div>
+              <div class="total-row grand-total">
+                <span>Total:</span>
+                <span id="quick-order-total">$0.00</span>
+              </div>
+            </div>
+            <button class="btn btn-primary btn-block" id="btn-submit-quick-order">
+              <i class="fas fa-check"></i> Place Order
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Reports Page -->
+      <section id="page-reports" class="page">
+        <div class="page-header">
+          <h2>Reports</h2>
+          <p class="page-subtitle">Generate business reports</p>
+        </div>
+
+        <div class="reports-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3>Sales Report</h3>
+            </div>
+            <div class="form-group">
+              <label>Date Range</label>
+              <div class="date-range">
+                <input type="date" id="report-from">
+                <span>to</span>
+                <input type="date" id="report-to">
+              </div>
+            </div>
+            <button class="btn btn-primary btn-block" id="btn-generate-sales">
+              <i class="fas fa-chart-line"></i> Generate Sales Report
+            </button>
+            <div id="sales-report-result" class="report-result"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Inventory Report</h3>
+            </div>
+            <button class="btn btn-primary btn-block" id="btn-generate-inventory">
+              <i class="fas fa-boxes"></i> Generate Inventory Report
+            </button>
+            <div id="inventory-report-result" class="report-result"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Export Data</h3>
+            </div>
+            <div class="export-options">
+              <button class="btn btn-secondary btn-block" id="btn-export-products">
+                <i class="fas fa-file-csv"></i> Export Products (CSV)
+              </button>
+              <button class="btn btn-secondary btn-block" id="btn-export-orders">
+                <i class="fas fa-file-csv"></i> Export Orders (CSV)
+              </button>
+              <button class="btn btn-secondary btn-block" id="btn-export-all">
+                <i class="fas fa-file-archive"></i> Export All Data (JSON)
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Voice Assistant Page -->
+      <section id="page-voice-assistant" class="page">
+        <div class="page-header">
+          <div>
+            <h2><i class="fas fa-robot"></i> AI Voice Assistant</h2>
+            <p class="page-subtitle">Smart voice control with AI-powered insights</p>
+          </div>
+          <div class="voice-status" id="voice-status">
+            <span class="status-dot"></span>
+            <span id="status-text">Ready</span>
+          </div>
+        </div>
+
+        <div class="voice-layout">
+          <div class="card voice-control-card">
+            <div class="card-header">
+              <h3><i class="fas fa-microphone-alt"></i> Voice Control</h3>
+            </div>
+            <div class="voice-control-content">
+              <div class="voice-mic-container" id="voice-mic-container">
+                <button class="voice-mic-btn" id="btn-start-voice">
+                  <i class="fas fa-microphone"></i>
+                </button>
+                <div class="voice-waves" id="voice-waves">
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                </div>
+              </div>
+              <p class="voice-hint">Tap the microphone and speak, or enable continuous mode</p>
+              
+              <!-- Continuous Mode Toggle -->
+              <div class="voice-mode-toggle">
+                <label class="toggle-switch">
+                  <input type="checkbox" id="toggle-continuous-mode">
+                  <span class="toggle-slider"></span>
+                </label>
+                <span class="toggle-label">
+                  <i class="fas fa-magic"></i> Continuous Mode
+                  <small>Say "Hey Assistant" to wake</small>
+                </span>
+              </div>
+              
+              <div class="voice-transcript" id="voice-transcript">
+                <p class="transcript-placeholder">Your command will appear here...</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card voice-commands-card">
+            <div class="card-header">
+              <h3><i class="fas fa-list"></i> Available Commands</h3>
+            </div>
+            <div class="voice-commands-list">
+              <div class="command-category">
+                <h4>Navigation</h4>
+                <div class="command-item">
+                  <span class="command-text">"Show dashboard"</span>
+                  <span class="command-desc">Go to dashboard</span>
+                </div>
+                <div class="command-item">
+                  <span class="command-text">"Show products"</span>
+                  <span class="command-desc">View products page</span>
+                </div>
+                <div class="command-item">
+                  <span class="command-text">"Show orders"</span>
+                  <span class="command-desc">View orders history</span>
+                </div>
+                <div class="command-item">
+                  <span class="command-text">"New order" / "Create order"</span>
+                  <span class="command-desc">Go to checkout page</span>
+                </div>
+                <div class="command-item">
+                  <span class="command-text">"Open reports"</span>
+                  <span class="command-desc">View reports page</span>
+                </div>
+              </div>
+
+              <div class="command-category">
+                <h4>Products</h4>
+                <div class="command-item">
+                  <span class="command-text">"Add product"</span>
+                  <span class="command-desc">Open add product form</span>
+                </div>
+                <div class="command-item">
+                  <span class="command-text">"Search [product name]"</span>
+                  <span class="command-desc">Search for a product</span>
+                </div>
+                <div class="command-item">
+                  <span class="command-text">"Show low stock"</span>
+                  <span class="command-desc">Filter low stock products</span>
+                </div>
+              </div>
+
+              <div class="command-category">
+                <h4>Orders</h4>
+                <div class="command-item">
+                  <span class="command-text">"Latest orders"</span>
+                  <span class="command-desc">Show recent orders</span>
+                </div>
+                <div class="command-item">
+                  <span class="command-text">"Today's sales"</span>
+                  <span class="command-desc">Show today's orders</span>
+                </div>
+              </div>
+
+              <div class="command-category">
+                <h4>Smart Queries <span class="badge badge-info">AI Powered</span></h4>
+                <div class="command-item">
+                  <span class="command-text">"How many orders?"</span>
+                  <span class="command-desc">Total, today, weekly breakdown</span>
+                </div>
+                <div class="command-item">
+                  <span class="command-text">"How many products?"</span>
+                  <span class="command-desc">Count + categories + low stock</span>
+                </div>
+                <div class="command-item">
+                  <span class="command-text">"What's my revenue?"</span>
+                  <span class="command-desc">Total, today, weekly + avg order</span>
+                </div>
+                <div class="command-item">
+                  <span class="command-text">"Top selling products"</span>
+                  <span class="command-desc">Best sellers ranked</span>
+                </div>
+                <div class="command-item">
+                  <span class="command-text">"How much is [product]?"</span>
+                  <span class="command-desc">Price check with stock info</span>
+                </div>
+                <div class="command-item">
+                  <span class="command-text">"How many [product] in stock?"</span>
+                  <span class="command-desc">Stock quantity check</span>
+                </div>
+                <div class="command-item">
+                  <span class="command-text">"Show [category] products"</span>
+                  <span class="command-desc">Filter by category</span>
+                </div>
+                <div class="command-item">
+                  <span class="command-text">"What time is it?" / "What date?"</span>
+                  <span class="command-desc">Current time and date</span>
+                </div>
+              </div>
+
+              <div class="command-category">
+                <h4>AI Features <span class="badge badge-success">New</span></h4>
+                <div class="command-item">
+                  <span class="command-text">"AI insights"</span>
+                  <span class="command-desc">Smart analytics dashboard</span>
+                </div>
+                <div class="command-item">
+                  <span class="command-text">"Demand forecast"</span>
+                  <span class="command-desc">Predict future sales</span>
+                </div>
+                <div class="command-item">
+                  <span class="command-text">"Pricing recommendations"</span>
+                  <span class="command-desc">Optimal pricing suggestions</span>
+                </div>
+                <div class="command-item">
+                  <span class="command-text">"Expiring products"</span>
+                  <span class="command-desc">Items expiring soon</span>
+                </div>
+              </div>
+
+              <div class="command-category">
+                <h4>Actions</h4>
+                <div class="command-item">
+                  <span class="command-text">"Export data"</span>
+                  <span class="command-desc">Download backup file</span>
+                </div>
+                <div class="command-item">
+                  <span class="command-text">"Help" / "What can you do?"</span>
+                  <span class="command-desc">List all commands</span>
+                </div>
+              </div>
+
+              <div class="command-category">
+                <h4>Conversation</h4>
+                <div class="command-item">
+                  <span class="command-text">"Yes" / "No"</span>
+                  <span class="command-desc">Answer AI's follow-up questions</span>
+                </div>
+                <div class="command-item">
+                  <span class="command-desc" style="font-style:italic;color:var(--text-muted)">The AI will ask follow-up questions after giving you information. Just say "yes" or "no" to respond!</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card voice-history-card">
+          <div class="card-header">
+            <h3><i class="fas fa-history"></i> Command History</h3>
+            <button class="btn btn-ghost btn-sm" id="btn-clear-voice-history">
+              <i class="fas fa-trash"></i> Clear
+            </button>
+          </div>
+          <div class="voice-history" id="voice-history">
+            <p class="empty-history">No commands yet. Try speaking a command!</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Product Modal -->
+  <div class="modal" id="modal-product">
+    <div class="modal-overlay"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modal-product-title">Add Product</h3>
+        <button class="btn-close" data-close-modal>&times;</button>
+      </div>
+      <form id="form-product">
+        <input type="hidden" id="product-id">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Product Name *</label>
+            <input type="text" id="product-name" required placeholder="Enter product name">
+          </div>
+          <div class="form-group">
+            <label>Category *</label>
+            <select id="product-category" required>
+              <option value="">Select Category</option>
+              <option value="Produce">Produce</option>
+              <option value="Dairy">Dairy</option>
+              <option value="Meat">Meat</option>
+              <option value="Bakery">Bakery</option>
+              <option value="Beverages">Beverages</option>
+              <option value="Snacks">Snacks</option>
+              <option value="Frozen">Frozen</option>
+              <option value="Canned">Canned</option>
+              <option value="Household">Household</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Price *</label>
+            <input type="number" id="product-price" step="0.01" min="0" required placeholder="0.00">
+          </div>
+          <div class="form-group">
+            <label>Stock Quantity *</label>
+            <input type="number" id="product-stock" min="0" step="1" required placeholder="0">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Size/Unit</label>
+            <input type="text" id="product-size" placeholder="e.g., 500g, 1L, pack">
+          </div>
+          <div class="form-group">
+            <label>Expiry Date</label>
+            <input type="date" id="product-expiry">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea id="product-description" rows="3" placeholder="Product description..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- QR Code Modal -->
+  <div class="modal" id="modal-qr">
+    <div class="modal-overlay"></div>
+    <div class="modal-content modal-sm">
+      <div class="modal-header">
+        <h3>Product QR Code</h3>
+        <button class="btn-close" data-close-modal>&times;</button>
+      </div>
+      <div class="qr-display">
+        <div id="qr-code-container"></div>
+        <p class="qr-product-name" id="qr-product-name"></p>
+        <button class="btn btn-secondary" id="btn-download-qr">
+          <i class="fas fa-download"></i> Download QR
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order Details Modal -->
+  <div class="modal" id="modal-order">
+    <div class="modal-overlay"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Order Details</h3>
+        <button class="btn-close" data-close-modal>&times;</button>
+      </div>
+      <div id="order-details-content"></div>
+    </div>
+  </div>
+
+  <!-- Print Bill Modal -->
+  <div class="modal" id="modal-print-bill">
+    <div class="modal-overlay"></div>
+    <div class="modal-content modal-print">
+      <div class="modal-header">
+        <h3><i class="fas fa-receipt"></i> Print Bill</h3>
+        <button class="btn-close" data-close-modal>&times;</button>
+      </div>
+      <div id="print-bill-content" class="print-bill-content">
+        <!-- Bill content will be inserted here -->
+      </div>
+      <div class="modal-actions print-actions">
+        <button type="button" class="btn btn-secondary" data-close-modal>Close</button>
+        <button type="button" class="btn btn-primary" id="btn-download-pdf">
+          <i class="fas fa-file-pdf"></i> Download PDF
+        </button>
+        <button type="button" class="btn btn-success" id="btn-print-bill">
+          <i class="fas fa-print"></i> Print
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Modal -->
+  <div class="modal" id="modal-import">
+    <div class="modal-overlay"></div>
+    <div class="modal-content modal-sm">
+      <div class="modal-header">
+        <h3>Import Data</h3>
+        <button class="btn-close" data-close-modal>&times;</button>
+      </div>
+      <div class="import-options">
+        <div class="form-group">
+          <label>Select File (JSON)</label>
+          <input type="file" id="import-file" accept=".json">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="button" class="btn btn-primary" id="btn-confirm-import">Import</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile Modal -->
+  <div class="modal" id="modal-profile">
+    <div class="modal-overlay"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i class="fas fa-user-cog"></i> Admin Profile</h3>
+        <button class="btn-close" data-close-modal>&times;</button>
+      </div>
+      <div class="profile-content">
+        <div class="profile-avatar">
+          <div class="avatar-circle">
+            <i class="fas fa-user"></i>
+          </div>
+          <h4 id="profile-display-name">Administrator</h4>
+          <span class="profile-role">System Admin</span>
+        </div>
+        
+        <form id="profile-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Username</label>
+              <input type="text" id="profile-username" readonly>
+              <small class="form-hint">Username cannot be changed</small>
+            </div>
+            <div class="form-group">
+              <label>Display Name</label>
+              <input type="text" id="profile-displayname" placeholder="Enter display name">
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" id="profile-email" placeholder="Enter email address">
+          </div>
+          
+          <div class="form-group">
+            <label>Phone</label>
+            <input type="tel" id="profile-phone" placeholder="Enter phone number">
+          </div>
+          
+          <div class="profile-section-title">
+            <i class="fas fa-lock"></i> Change Password
+          </div>
+          
+          <div class="form-group">
+            <label>Current Password</label>
+            <input type="password" id="profile-current-password" placeholder="Enter current password">
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label>New Password</label>
+              <input type="password" id="profile-new-password" placeholder="Enter new password">
+            </div>
+            <div class="form-group">
+              <label>Confirm New Password</label>
+              <input type="password" id="profile-confirm-password" placeholder="Confirm new password">
+            </div>
+          </div>
+          
+          <div class="profile-error" id="profile-error"></div>
+          <div class="profile-success" id="profile-success"></div>
+          
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+            <button type="button" class="btn btn-danger" id="btn-logout">
+              <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+            <button type="submit" class="btn btn-primary">
+              <i class="fas fa-save"></i> Save Changes
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "name": "smart-grocery",
+  "version": "1.0.0",
+  "description": "A full-stack grocery management system with product management, order management, and sales reporting",
+  "main": "index.js",
+  "scripts": {
+    "setup": "cd backend && npm install && cd ../frontend && npm install",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm start",
+    "start": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\""
+  },
+  "keywords": [
+    "grocery",
+    "management",
+    "inventory",
+    "nodejs",
+    "react",
+    "mysql"
+  ],
+  "author": "Smart Grocery Team",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "dependencies": {
+    "mysql2": "^3.15.3"
+  }
+}

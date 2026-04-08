@@ -1,0 +1,177 @@
+version: '3.8'
+
+services:
+  # MySQL Database
+  mysql:
+    image: mysql:8.0
+    container_name: grocery_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: smart_grocery
+      MYSQL_USER: grocery_user
+      MYSQL_PASSWORD: grocery_pass
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
+      - ./database_schema_ai_extension.sql:/docker-entrypoint-initdb.d/02_ai_schema.sql
+    networks:
+      - grocery_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: grocery_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - grocery_network
+
+  # Node.js Backend (Existing)
+  backend:
+    build: ./backend
+    container_name: grocery_backend
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: smart_grocery
+      DB_USER: grocery_user
+      DB_PASSWORD: grocery_pass
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      AI_API_URL: http://ai_api:8000/api/v1
+      CV_API_URL: http://cv_service:8001
+      CHATBOT_API_URL: http://chatbot:8002
+    ports:
+      - "5002:5002"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    networks:
+      - grocery_network
+    volumes:
+      - ./backend:/app
+    command: npm run dev
+
+  # Python AI API Service
+  ai_api:
+    build: ./ai_services
+    container_name: grocery_ai_api
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: smart_grocery
+      DB_USER: grocery_user
+      DB_PASSWORD: grocery_pass
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      PORT: 8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    networks:
+      - grocery_network
+    volumes:
+      - ./ai_services:/app
+      - ai_models:/app/models
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000 --reload
+
+  # Computer Vision Service
+  cv_service:
+    build:
+      context: ./ai_services
+      dockerfile: Dockerfile.cv
+    container_name: grocery_cv_service
+    environment:
+      PORT: 8001
+    ports:
+      - "8001:8001"
+    networks:
+      - grocery_network
+    volumes:
+      - ./ai_services/cv_service:/app
+      - ai_models:/app/models
+    command: python -m uvicorn cv_service.main:app --host 0.0.0.0 --port 8001 --reload
+
+  # Chatbot Service
+  chatbot:
+    build:
+      context: ./ai_services
+      dockerfile: Dockerfile.chatbot
+    container_name: grocery_chatbot
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: smart_grocery
+      DB_USER: grocery_user
+      DB_PASSWORD: grocery_pass
+      PORT: 8002
+    ports:
+      - "8002:8002"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - grocery_network
+    volumes:
+      - ./ai_services/chatbot:/app
+    command: python -m uvicorn chatbot.main:app --host 0.0.0.0 --port 8002 --reload
+
+  # WebSocket Service (Real-time updates)
+  websocket:
+    build: ./websocket
+    container_name: grocery_websocket
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      PORT: 5003
+    ports:
+      - "5003:5003"
+    depends_on:
+      - redis
+    networks:
+      - grocery_network
+    volumes:
+      - ./websocket:/app
+    command: node server.js
+
+  # AI Dashboard (React Frontend)
+  ai_dashboard:
+    build: ./ai_dashboard
+    container_name: grocery_ai_dashboard
+    ports:
+      - "3000:3000"
+    environment:
+      REACT_APP_API_URL: http://localhost:5002/api
+      REACT_APP_AI_API_URL: http://localhost:8000/api/v1
+    depends_on:
+      - backend
+      - ai_api
+    networks:
+      - grocery_network
+    volumes:
+      - ./ai_dashboard:/app
+      - /app/node_modules
+    command: npm start
+
+volumes:
+  mysql_data:
+  redis_data:
+  ai_models:
+
+networks:
+  grocery_network:
+    driver: bridge
